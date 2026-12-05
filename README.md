@@ -60,6 +60,29 @@ myx
 First launch opens your browser to log in (OAuth PKCE, no secret needed). Then
 browse with `↑↓` and hit `⏎` to play. After that, just `myx`.
 
+### AI account commands (headless)
+
+Myx can manage Spotify from a one-shot terminal command without starting the
+player or TUI. Set an OpenAI API key, then describe the result you want:
+
+```bash
+export OPENAI_API_KEY=<your-openai-api-key>
+
+myx ai "Create a private playlist called Night Drive with 15 synthwave tracks"
+myx ai "Rename my playlist Training to Heavy Training"
+myx ai "Show my playlists"
+```
+
+On a headless SSH machine, the first Spotify login prints a URL. Open it on
+your own computer and paste the complete redirected `127.0.0.1` URL back into
+the terminal. Set `MYX_HEADLESS=1` to force this flow. Removing playlist items
+or library entries asks for confirmation; `--yes` is available for scripts.
+
+The agent can inspect/create/rename playlists, add and remove tracks, manage
+saved Spotify URIs, search the catalogue, and control active playback. Spotify
+does not expose account settings such as password, email, billing, or plan
+changes through the Web API, so Myx cannot alter those.
+
 ## Keys
 
 ```
@@ -122,6 +145,9 @@ client_id = "your-client-id"
 # album art comes out as a coarse mosaic, which means the terminal never
 # answered the detection query. MYX_PROTOCOL overrides this.
 protocol = "kitty"
+
+# Model used by `myx ai`; MYX_OPENAI_MODEL overrides this.
+openai_model = "gpt-5.4-mini"
 ```
 
 ## Credits

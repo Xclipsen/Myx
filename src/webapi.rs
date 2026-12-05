@@ -21,6 +21,8 @@ const REDIRECT_URI: &str = "http://127.0.0.1:8989/login";
 const REDIRECT_ADDR: &str = "127.0.0.1:8989";
 
 const SCOPES: &[&str] = &[
+    "user-read-private",
+    "user-read-email",
     "playlist-read-private",
     "playlist-read-collaborative",
     "playlist-modify-private",
@@ -267,10 +269,19 @@ fn authorize(client_id: &str) -> Result<(String, Option<String>, u64)> {
         .join("&");
     let auth_url = format!("{AUTHORIZE_URL}?{query}");
 
-    let _ = open::that_in_background(&auth_url);
     println!("\nAuthorize myx for the Web API (playlists + metadata):\n{auth_url}\n");
 
-    let code = listen_for_code()?;
+    let code = if is_headless() {
+        println!(
+            "Open that URL on your own computer. After Spotify redirects to a\n\
+             127.0.0.1 address (the page may fail to load), copy the COMPLETE\n\
+             address from the browser and paste it here."
+        );
+        read_code_from_stdin()?
+    } else {
+        let _ = open::that_in_background(&auth_url);
+        listen_for_code()?
+    };
 
     let resp = post_token_form(&[
         ("grant_type", "authorization_code"),
@@ -310,6 +321,28 @@ fn authorize(client_id: &str) -> Result<(String, Option<String>, u64)> {
     Ok((access, refresh, expires_in))
 }
 
+fn is_headless() -> bool {
+    std::env::var_os("MYX_HEADLESS").is_some()
+        || (cfg!(target_os = "linux")
+            && std::env::var_os("DISPLAY").is_none()
+            && std::env::var_os("WAYLAND_DISPLAY").is_none())
+}
+
+fn read_code_from_stdin() -> Result<String> {
+    print!("Redirect URL (or code): ");
+    std::io::stdout().flush().ok();
+    let mut input = String::new();
+    std::io::stdin().read_line(&mut input)?;
+    let input = input.trim();
+    if let Some(code) = code_from_target(input) {
+        return Ok(code);
+    }
+    if !input.is_empty() && !input.contains('/') && !input.contains('?') {
+        return Ok(input.to_string());
+    }
+    bail!("could not find an OAuth code in the pasted value")
+}
+
 fn listen_for_code() -> Result<String> {
     let listener = TcpListener::bind(REDIRECT_ADDR)
         .with_context(|| format!("bind OAuth callback server to {REDIRECT_ADDR}"))?;
@@ -330,7 +363,12 @@ fn listen_for_code() -> Result<String> {
 }
 
 fn code_from_target(target: &str) -> Option<String> {
-    let query = target.split_once('?')?.1;
+    let query = target
+        .split_once('?')?
+        .1
+        .split('#')
+        .next()
+        .unwrap_or_default();
     query.split('&').find_map(|pair| {
         let (k, v) = pair.split_once('=')?;
         (k == "code").then(|| v.to_string())
