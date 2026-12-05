@@ -20,6 +20,8 @@ pub struct Config {
     pub protocol: Option<String>,
     /// Opt in to the private, unsupported Spotify Jam protocol.
     pub experimental_jam: bool,
+    /// OpenAI model used by `myx ai`. `MYX_OPENAI_MODEL` takes precedence.
+    pub openai_model: String,
 }
 
 impl Default for Config {
@@ -30,6 +32,7 @@ impl Default for Config {
             client_id: None,
             protocol: None,
             experimental_jam: false,
+            openai_model: "gpt-5.4-mini".to_string(),
         }
     }
 }
@@ -63,6 +66,10 @@ const TEMPLATE: &str = "\
 # Experimental: Spotify does not publish a Jam API. This may stop working when
 # Spotify changes its private social-connect protocol.
 #experimental_jam = false
+
+# Model used by `myx ai`. The API key is intentionally read only from
+# OPENAI_API_KEY and is never stored in this file.
+#openai_model = \"gpt-5.4-mini\"
 ";
 
 impl Config {
@@ -107,18 +114,20 @@ mod tests {
         assert!(c.restore_on_startup);
         assert!(c.client_id.is_none());
         assert!(!c.experimental_jam);
+        assert_eq!(c.openai_model, "gpt-5.4-mini");
     }
 
     #[test]
     fn reads_keys() {
         let c = Config::parse(
-            "scrolloff = 5\nrestore_on_startup = false\nclient_id = \"abc\"\nexperimental_jam = true",
+            "scrolloff = 5\nrestore_on_startup = false\nclient_id = \"abc\"\nexperimental_jam = true\nopenai_model = \"gpt-5-mini\"",
         )
         .expect("valid toml");
         assert_eq!(c.scrolloff, 5);
         assert!(!c.restore_on_startup);
         assert_eq!(c.client_id.as_deref(), Some("abc"));
         assert!(c.experimental_jam);
+        assert_eq!(c.openai_model, "gpt-5-mini");
     }
 
     #[test]
@@ -144,6 +153,7 @@ mod tests {
         assert!(c.client_id.is_none());
         assert!(c.protocol.is_none());
         assert!(!c.experimental_jam);
+        assert_eq!(c.openai_model, d.openai_model);
     }
 
     #[test]

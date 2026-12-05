@@ -23,6 +23,8 @@ pub mod util;
 pub mod mxc;
 
 #[cfg(feature = "streaming")]
+pub mod ai;
+#[cfg(feature = "streaming")]
 pub mod audio;
 #[cfg(feature = "streaming")]
 pub mod config;

@@ -69,6 +69,13 @@ use souvlaki::{
 // ------------------------------------------------------------------ main
 
 fn main() -> Result<()> {
+    // `myx ai …` is a headless account-management command. It needs the Web
+    // API OAuth token, but deliberately starts neither librespot nor the TUI.
+    let argv: Vec<String> = std::env::args().collect();
+    if argv.get(1).is_some_and(|a| a == "ai") {
+        std::process::exit(myx::ai::run_cli(&argv[2..]));
+    }
+
     // `myx theme …` is a socket client, not a player: it must not authorize
     // with Spotify, start librespot, or touch the terminal. Intercepting argv
     // here — before anything else in `main` runs — is what guarantees that,
@@ -76,7 +83,6 @@ fn main() -> Result<()> {
     // is a Spotify URI" path in `boot`.
     #[cfg(all(feature = "mxc", unix))]
     {
-        let argv: Vec<String> = std::env::args().collect();
         if argv.get(1).is_some_and(|a| a == "theme") {
             std::process::exit(myx::mxc::cli::run(&argv[2..]));
         }
